@@ -4,3 +4,4 @@ dashboard_output/
 .venv/
 dashboard-builder.zip
 .pytest_cache/
+report/*.docx
