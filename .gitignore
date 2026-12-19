@@ -3,3 +3,4 @@ __pycache__/
 dashboard_output/
 .venv/
 dashboard-builder.zip
+.pytest_cache/
