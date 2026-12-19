@@ -39,6 +39,14 @@ harness tool names, no external URLs in the dashboard), data profiling, spec val
 errors, the full generate-and-check pipeline on three datasets, and that the input data
 file is never modified.
 
+## Tested harnesses
+
+The unchanged skill folder was run in two harnesses with two datasets, including a local
+8B model. Both finished with a passing check. The full log, including the eight attempts
+the local model needed and what each one changed in the skill, is in
+[report/harness_test_log.md](report/harness_test_log.md). Continuous integration runs the
+test suite on Linux and Windows.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
