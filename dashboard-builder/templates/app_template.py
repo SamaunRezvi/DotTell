@@ -48,7 +48,7 @@ def column_roles():
         t, agg = c["type"], c.get("agg", "count")
         if c.get("freq"):
             dates.add(c["x"])
-        if agg in NUMERIC_AGGS and c.get("y") and t != "scatter":
+        if agg in NUMERIC_AGGS and c.get("y") and t not in ("scatter", "heatmap"):
             nums.add(c["y"])
         if t == "scatter":
             nums.update([c["x"], c["y"]])
@@ -71,6 +71,13 @@ def parse_dates(series):
     return day_first if day_first.notna().sum() > month_first.notna().sum() else month_first
 
 
+def guard(col, what, before, after):
+    """Stop early if reading a column as dates or numbers loses most of its values."""
+    if before and after < 0.5 * before:
+        raise SystemExit(f"ERROR: column '{col}' cannot be read as {what} ({before - after} of {before} values failed). "
+                         "Check the spec: this column is probably used in the wrong role.")
+
+
 def load_data():
     path = CFG["data_file"]
     if not os.path.isabs(path):
@@ -91,11 +98,15 @@ def load_data():
     df.columns = [str(c).strip() for c in df.columns]
     dates, nums = column_roles()
     for c in dates & set(df.columns):
+        before = int(df[c].notna().sum())
         df[c] = parse_dates(df[c])
+        guard(c, "dates", before, int(df[c].notna().sum()))
     for c in nums & set(df.columns):
         if not pd.api.types.is_numeric_dtype(df[c]):
             text = df[c].astype(str).str.replace(",", "", regex=False).str.replace("%", "", regex=False).str.strip()
-            df[c] = pd.to_numeric(text, errors="coerce")
+            before = int(df[c].notna().sum())
+            df[c] = pd.to_numeric(text.where(df[c].notna()), errors="coerce")
+            guard(c, "numbers", before, int(df[c].notna().sum()))
     return df, os.path.basename(path)
 
 
@@ -172,9 +183,29 @@ def group_frame(df, c, group_cols):
     need = [k for k in dict.fromkeys(group_cols + [c.get("y"), c.get("value"), c.get("size")]) if k]
     d = df[need].copy()
     for g in group_cols:
-        if not pd.api.types.is_datetime64_any_dtype(d[g]) and not pd.api.types.is_numeric_dtype(d[g]):
-            d[g] = d[g].astype(object).where(d[g].notna(), "Unknown").astype(str)
+        col = d[g]
+        if pd.api.types.is_datetime64_any_dtype(col):
+            continue
+        if pd.api.types.is_numeric_dtype(col):
+            if col.nunique() > 30:
+                continue  # a real measure, keep it numeric
+            col = col.map(lambda v: v if pd.isna(v) else (int(v) if float(v).is_integer() else v))
+        d[g] = col.astype(object).where(col.notna(), "Unknown").astype(str)
     return d
+
+
+MIN_GROUP = 5
+
+
+def hide_small_groups(d, res, x, y, note):
+    """A rate from a handful of rows misleads, so leave those groups out and say so."""
+    sizes = d[d[y].notna()].groupby(x).size()
+    small = sizes[sizes < MIN_GROUP]
+    if small.empty:
+        return res, note
+    names = ", ".join(f"{k} ({v})" for k, v in small.items())
+    extra = f"Not shown, fewer than {MIN_GROUP} rows: {names}."
+    return res[~res[x].isin(small.index)], f"{note} {extra}".strip()
 
 
 def missing_note(df, cols):
@@ -237,6 +268,8 @@ def build_chart(df, c):
         d = group_frame(df, c, groups)
         note = missing_note(df, [y if agg in NUMERIC_AGGS or agg == "share" else None])
         res = summarize(d, groups, y, agg, match)
+        if agg == "share" and not color:
+            res, note = hide_small_groups(d, res, x, y, note)
         if color:
             keep = res.groupby(x)["value"].sum().sort_values(ascending=(sort == "asc"))
             keep = keep.head(top_n) if top_n else keep
@@ -251,11 +284,11 @@ def build_chart(df, c):
             return finish(fig, c, None, None), note
         if t == "hbar":
             fig = px.bar(res, x="value", y=x, color=color, orientation="h", color_discrete_sequence=PALETTE)
-            fig.update_yaxes(autorange="reversed")
+            fig.update_yaxes(autorange="reversed", automargin=True)
             fig = finish(fig, c, value_title, x_title)
             if tickfmt:
                 fig.update_xaxes(tickformat=tickfmt)
-            fig.update_yaxes(title_text=x_title)
+            fig.update_yaxes(title_text=x_title, automargin=True)
             return fig, note
         fig = px.bar(res, x=x, y="value", color=color, color_discrete_sequence=PALETTE)
         return finish(fig, c, x_title, value_title, tickfmt), note
@@ -281,7 +314,8 @@ def build_chart(df, c):
         note = missing_note(df, [y])
         d = d.dropna(subset=[y])
         keep = d[x].value_counts().head(top_n or 12).index
-        fig = px.box(d[d[x].isin(keep)], x=x, y=y, color_discrete_sequence=[PALETTE[0]])
+        order = sorted(keep, key=lambda v: (0, float(v)) if v.replace(".", "", 1).isdigit() else (1, v))
+        fig = px.box(d[d[x].isin(keep)], x=x, y=y, category_orders={x: order}, color_discrete_sequence=[PALETTE[0]])
         return finish(fig, c, c.get("x_label") or x, c.get("y_label") or y), note
 
     if t == "heatmap":

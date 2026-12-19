@@ -95,5 +95,6 @@ the check passed.
 - Missing numbers are left out of sums and averages. Missing dates are dropped from
   time charts. Missing categories show as "Unknown". Each chart prints how many rows
   were left out.
+- For rates (`share`), groups with fewer than 5 rows are hidden and named in the chart note.
 - Numbers stored as text (for example `1,200`) are converted automatically.
 - If a column has more than 200 distinct values, set `top_n`.
