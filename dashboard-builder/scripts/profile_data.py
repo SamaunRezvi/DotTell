@@ -217,7 +217,7 @@ def main():
     args = ap.parse_args()
 
     if not os.path.isfile(args.path):
-        sys.exit(f"ERROR: file not found: {args.path}")
+        sys.exit(f"ERROR: file not found: {args.path} (current folder: {os.getcwd()}). Run from the folder that holds the data file, do not cd into the skill folder.")
     try:
         df, enc = read_table(args.path, args.sheet)
     except Exception as err:  # report any parse failure in one readable line

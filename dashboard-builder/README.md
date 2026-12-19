@@ -17,6 +17,7 @@ dashboard-builder/
     profile_data.py         columns, types, missing values, sample rows
     generate_app.py         checks a JSON spec against the data, builds the app
     check_app.py            syntax check, self-test, and a real server start
+    build_dashboard.py      generate and check in one command (what SKILL.md tells the agent to run)
   templates/
     app_template.py        the dashboard app (reads dashboard_config.json)
     config_example.json    example spec for a loans file
@@ -39,8 +40,7 @@ python dashboard-builder/scripts/profile_data.py loans.csv
 ```
 Copy `templates/config_example.json` to `dashboard_spec.json`, set `"data_file": "loans.csv"`, then:
 ```
-python dashboard-builder/scripts/generate_app.py --config dashboard_spec.json --out dashboard_output
-python dashboard-builder/scripts/check_app.py dashboard_output
+python dashboard-builder/scripts/build_dashboard.py --config dashboard_spec.json --out dashboard_output
 python dashboard_output/app.py
 ```
 Open http://127.0.0.1:8050.

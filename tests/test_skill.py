@@ -42,7 +42,7 @@ def test_skill_front_matter():
 
 def test_required_files_exist():
     for rel in ("SKILL.md", "README.md", "requirements.txt", "scripts/profile_data.py", "scripts/generate_app.py",
-                "scripts/check_app.py", "templates/app_template.py", "templates/config_example.json"):
+                "scripts/check_app.py", "scripts/build_dashboard.py", "templates/app_template.py", "templates/config_example.json"):
         assert os.path.isfile(os.path.join(SKILL, rel)), rel
 
 
@@ -159,3 +159,51 @@ def test_check_app_fails_on_broken_app(tmp_path):
     (out_dir / "app.py").write_text("def broken(:\n", encoding="utf-8")
     out = run(os.path.join(SCRIPTS, "check_app.py"), str(out_dir))
     assert out.returncode == 1 and "FAIL" in out.stdout
+
+
+def test_invented_schema_gets_actionable_errors():
+    """A spec shape a small model once made up must be rejected with a clear fix."""
+    out = run(os.path.join(SCRIPTS, "generate_app.py"), "--config", "tests/fixtures/invented_schema_spec.json",
+              "--out", os.path.join(ROOT, "unused_out"))
+    assert out.returncode == 1
+    assert "'filters' must be a list of objects" in out.stdout
+    assert "unknown key 'columns'" in out.stdout
+    assert not os.path.exists(os.path.join(ROOT, "unused_out"))
+
+
+def test_build_dashboard_one_command(tmp_path):
+    out_dir = str(tmp_path / "out")
+    out = run(os.path.join(SCRIPTS, "build_dashboard.py"), "--config", SPECS["weather"], "--out", out_dir)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "BUILD OK" in out.stdout and "All checks passed" in out.stdout
+
+
+def test_build_dashboard_reports_failure(tmp_path):
+    out = run(os.path.join(SCRIPTS, "build_dashboard.py"), "--config", "tests/fixtures/invented_schema_spec.json",
+              "--out", str(tmp_path / "o"))
+    assert out.returncode == 1 and "BUILD FAILED at step 1" in out.stdout
+
+
+def test_skill_md_commands_exist():
+    """Every script SKILL.md tells the agent to run must exist."""
+    text = open(os.path.join(SKILL, "SKILL.md"), encoding="utf-8").read()
+    for name in re.findall(r"<skill-folder>/scripts/(\w+\.py)", text):
+        assert os.path.isfile(os.path.join(SCRIPTS, name)), name
+
+
+def test_invalid_json_shows_context(tmp_path):
+    path = tmp_path / "broken.json"
+    path.write_text('{\n  "title": "x"\n  "data_file": "y"\n}', encoding="utf-8")
+    out = run(os.path.join(SCRIPTS, "generate_app.py"), "--config", str(path), "--out", str(tmp_path / "o"))
+    assert out.returncode == 1
+    assert "Near the error" in out.stderr and "write the whole spec file again" in out.stderr
+
+
+@pytest.mark.parametrize("drop,message", [("charts", "at least 3 different types"), ("filters", "at least one filter")])
+def test_generator_enforces_minimums(tmp_path, drop, message):
+    spec = json.load(open(os.path.join(ROOT, SPECS["weather"]), encoding="utf-8"))
+    spec[drop] = spec[drop][:2] if drop == "charts" else []
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    out = run(os.path.join(SCRIPTS, "generate_app.py"), "--config", str(path), "--out", str(tmp_path / "o"))
+    assert out.returncode == 1 and message in out.stdout

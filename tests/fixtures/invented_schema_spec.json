@@ -1,0 +1,61 @@
+{
+  "data_file": "datasets/titanic.csv",
+  "filters": {
+    "dropdown": [
+      {
+        "label": "Filter by Sex",
+        "column": "Sex",
+        "type": "category"
+      }
+    ]
+  },
+  "kpis": [
+    {
+      "label": "Survival Rate",
+      "column": "Survived",
+      "agg": "share",
+      "format": "percent"
+    },
+    {
+      "label": "Average Fare",
+      "column": "Fare",
+      "agg": "mean",
+      "format": "float"
+    }
+  ],
+  "charts": [
+    {
+      "type": "bar",
+      "title": "Survival Rate by Class",
+      "x_label": "Passenger Class",
+      "y_label": "Survival Rate",
+      "unit": "percent",
+      "columns": {
+        "x": "Pclass",
+        "y": "Survived",
+        "agg": "share"
+      }
+    },
+    {
+      "type": "hist",
+      "title": "Age Distribution",
+      "x_label": "Age",
+      "unit": "years",
+      "columns": {
+        "x": "Age"
+      }
+    },
+    {
+      "type": "bar",
+      "title": "Fares by Class",
+      "x_label": "Passenger Class",
+      "y_label": "Fare",
+      "unit": "USD",
+      "columns": {
+        "x": "Pclass",
+        "y": "Fare",
+        "agg": "mean"
+      }
+    }
+  ]
+}

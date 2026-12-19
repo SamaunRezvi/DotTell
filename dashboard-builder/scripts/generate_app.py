@@ -35,6 +35,33 @@ FREQS = {"D", "W", "M", "Q", "Y"}
 REQUIRED = {"line": ["x"], "bar": ["x"], "hbar": ["x"], "pie": ["x"], "scatter": ["x", "y"], "hist": ["x"],
             "box": ["x", "y"], "heatmap": ["x", "y"], "table": ["x"]}
 COLUMN_FIELDS = ("x", "y", "color", "size", "value")
+ALLOWED = {
+    "top": {"title", "subtitle", "data_file", "filters", "kpis", "charts"},
+    "filter": {"column", "label", "type"},
+    "kpi": {"label", "column", "agg", "format", "unit", "match"},
+    "chart": {"type", "title", "x", "y", "agg", "match", "freq", "top_n", "sort", "color", "size", "value", "bins",
+              "x_label", "y_label", "unit", "wide"},
+}
+SEE = "Copy the structure of templates/config_example.json."
+
+
+def check_shape(cfg):
+    """Catch an invented structure early, with messages a small model can act on."""
+    problems = []
+    if not isinstance(cfg, dict):
+        return ["the spec must be a JSON object. " + SEE]
+    for name in sorted(set(cfg) - ALLOWED["top"]):
+        problems.append(f"unknown top-level key '{name}'. Allowed: {sorted(ALLOWED['top'])}")
+    for key, kind in (("filters", "filter"), ("kpis", "kpi"), ("charts", "chart")):
+        items = cfg.get(key, [])
+        if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+            problems.append(f"'{key}' must be a list of objects, like [{{...}}, {{...}}]. {SEE}")
+            continue
+        for n, item in enumerate(items, 1):
+            for name in sorted(set(item) - ALLOWED[kind]):
+                problems.append(f"{kind} {n}: unknown key '{name}'. Put fields directly in the {kind} "
+                                f"object. Allowed: {sorted(ALLOWED[kind])}")
+    return problems
 
 
 def fail(problems):
@@ -59,7 +86,9 @@ def date_share(series):
 
 
 def validate(cfg, df):
-    problems, warns = [], []
+    problems, warns = check_shape(cfg), []
+    if problems:
+        return problems, warns
     cols = list(df.columns)
 
     def check_col(name, where):
@@ -152,9 +181,10 @@ def validate(cfg, df):
             warns.append(f"{where}: '{c['x']}' has {df[c['x']].nunique()} distinct values; set top_n")
 
     if len(kinds) < 3:
-        warns.append(f"only {len(kinds)} chart type(s) used; the brief asks for at least 3 different types")
+        problems.append(f"only {len(kinds)} chart type(s) used ({sorted(kinds)}); use at least 3 different types, "
+                        "for example add a line, hist, box or pie chart that fits the data")
     if not cfg.get("filters"):
-        warns.append("no filters defined; the brief asks for at least one")
+        problems.append("no filters defined; add at least one filter (a dropdown on a category column)")
     return problems, warns
 
 
@@ -170,11 +200,15 @@ def main():
     except FileNotFoundError:
         sys.exit(f"ERROR: spec file not found: {args.config}")
     except json.JSONDecodeError as err:
-        sys.exit(f"ERROR: spec is not valid JSON: {err}")
+        lines = open(args.config, encoding="utf-8").read().splitlines()
+        start = max(err.lineno - 3, 0)
+        shown = "\n".join(f"{n + 1:4}: {lines[n]}" for n in range(start, min(err.lineno + 1, len(lines))))
+        sys.exit(f"ERROR: spec is not valid JSON: {err}\nNear the error:\n{shown}\n"
+                 "Fix: write the whole spec file again with valid JSON (double quotes, commas between items).")
 
     data_path = cfg.get("data_file", "")
     if not os.path.isfile(data_path):
-        sys.exit(f"ERROR: data file not found: {data_path!r} (paths are relative to the current folder)")
+        sys.exit(f"ERROR: data file not found: {data_path!r}. Paths are relative to the current folder ({os.getcwd()}). Fix data_file in the spec, and do not cd into the skill folder.")
     if os.path.getsize(data_path) > 200 * 1024 * 1024:
         sys.exit("ERROR: the data file is over 200 MB. Sample or aggregate it first.")
     try:
