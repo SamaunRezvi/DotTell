@@ -29,7 +29,7 @@ dashboard-builder/
 1. Copy the whole `dashboard-builder` folder into the skills folder of your harness
    (the place where it looks for `SKILL.md` files), or point the harness at it.
 2. Install the packages once: `python -m pip install -r dashboard-builder/requirements.txt`
-   (Python 3.9 or newer, Windows or Linux).
+   (Python 3.10 or newer, Windows or Linux).
 
 ## Try it without an agent
 
@@ -72,6 +72,6 @@ generate the app, run the check, and report back.
 
 ## Limits
 
-- Reads CSV, TSV, Excel, JSON and Parquet files that fit in memory.
+- Reads CSV, TSV, Excel and JSON files that fit in memory (the generator refuses files over 200 MB).
 - One table per dashboard; no joins. Prepare a merged file first if you need one.
 - The `scatter` chart shows a random sample of 5,000 points when there are more.

@@ -52,16 +52,16 @@ def read_table(path, sheet=None):
             raise ValueError("reading Excel needs openpyxl: python -m pip install openpyxl")
     if ext == ".json":
         return pd.read_json(path), "json"
-    if ext == ".parquet":
-        return pd.read_parquet(path), "parquet"
-    raise ValueError(f"unsupported file type '{ext}'. Use csv, tsv, xlsx, json or parquet.")
+    raise ValueError(f"unsupported file type '{ext}'. Use csv, tsv, xlsx, json or txt.")
 
 
 def parse_dates(series):
     """Parse dates; fall back to day-first (31/12/2024) when that reads more of them."""
     text = series.astype(str).str.strip().where(series.notna())
-    month_first = pd.to_datetime(text, errors="coerce")
-    day_first = pd.to_datetime(text, errors="coerce", dayfirst=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        month_first = pd.to_datetime(text, errors="coerce")
+        day_first = pd.to_datetime(text, errors="coerce", dayfirst=True)
     return day_first if day_first.notna().sum() > month_first.notna().sum() else month_first
 
 

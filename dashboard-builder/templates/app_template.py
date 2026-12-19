@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import sys
+import warnings
 
 import pandas as pd
 import plotly.express as px
@@ -66,8 +67,10 @@ def column_roles():
 def parse_dates(series):
     """Parse dates; fall back to day-first (31/12/2024) when that reads more of them."""
     text = series.astype(str).str.strip().where(series.notna())
-    month_first = pd.to_datetime(text, errors="coerce")
-    day_first = pd.to_datetime(text, errors="coerce", dayfirst=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        month_first = pd.to_datetime(text, errors="coerce")
+        day_first = pd.to_datetime(text, errors="coerce", dayfirst=True)
     return day_first if day_first.notna().sum() > month_first.notna().sum() else month_first
 
 
@@ -82,6 +85,8 @@ def load_data():
     path = CFG["data_file"]
     if not os.path.isabs(path):
         path = os.path.normpath(os.path.join(HERE, path))
+    if not os.path.isfile(path):
+        raise SystemExit(f"ERROR: data file not found: {path}")
     ext = os.path.splitext(path)[1].lower()
     if ext in (".xlsx", ".xls"):
         df = pd.read_excel(path)
@@ -89,12 +94,15 @@ def load_data():
         df = pd.read_json(path)
     else:
         sep = "\t" if ext == ".tsv" else None
+        df = None
         for enc in ("utf-8-sig", "cp1252", "latin-1"):
             try:
                 df = pd.read_csv(path, sep=sep, engine="python", encoding=enc)
                 break
             except UnicodeDecodeError:
                 continue
+        if df is None:
+            raise SystemExit(f"ERROR: could not decode {os.path.basename(path)} as text.")
     df.columns = [str(c).strip() for c in df.columns]
     dates, nums = column_roles()
     for c in dates & set(df.columns):

@@ -175,6 +175,8 @@ def main():
     data_path = cfg.get("data_file", "")
     if not os.path.isfile(data_path):
         sys.exit(f"ERROR: data file not found: {data_path!r} (paths are relative to the current folder)")
+    if os.path.getsize(data_path) > 200 * 1024 * 1024:
+        sys.exit("ERROR: the data file is over 200 MB. Sample or aggregate it first.")
     try:
         df, _ = read_table(data_path)
     except Exception as err:
