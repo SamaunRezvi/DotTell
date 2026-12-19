@@ -1,0 +1,27 @@
+{
+  "title": "Seattle Weather 2012-2015",
+  "subtitle": "Daily observations: temperature, rainfall and weather type",
+  "data_file": "datasets/seattle_weather.csv",
+  "filters": [
+    {"column": "weather", "label": "Weather type", "type": "dropdown"},
+    {"column": "date", "label": "Date", "type": "date_range"}
+  ],
+  "kpis": [
+    {"label": "Days recorded", "agg": "count", "format": "int"},
+    {"label": "Average max temperature", "column": "temp_max", "agg": "mean", "format": "float", "unit": "C"},
+    {"label": "Total precipitation", "column": "precipitation", "agg": "sum", "format": "float", "unit": "mm"},
+    {"label": "Rainy days", "column": "weather", "agg": "share", "match": ["rain", "drizzle"], "format": "percent"}
+  ],
+  "charts": [
+    {"type": "line", "title": "Monthly total precipitation", "x": "date", "freq": "M", "y": "precipitation",
+     "agg": "sum", "unit": "mm", "x_label": "Month"},
+    {"type": "bar", "title": "Days per weather type", "x": "weather", "agg": "count", "x_label": "Weather type",
+     "y_label": "Number of days"},
+    {"type": "scatter", "title": "Daily minimum vs maximum temperature", "x": "temp_min", "y": "temp_max",
+     "color": "weather", "x_label": "Minimum temperature (C)", "y_label": "Maximum temperature (C)"},
+    {"type": "box", "title": "Wind speed by weather type", "x": "weather", "y": "wind", "x_label": "Weather type",
+     "y_label": "Wind speed (m/s)"},
+    {"type": "hist", "title": "Distribution of maximum temperature", "x": "temp_max", "x_label": "Maximum temperature (C)",
+     "y_label": "Number of days"}
+  ]
+}

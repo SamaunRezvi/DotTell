@@ -1,0 +1,28 @@
+{
+  "title": "Titanic Passengers",
+  "subtitle": "Who survived, by class, sex and age",
+  "data_file": "datasets/titanic.csv",
+  "filters": [
+    {"column": "Sex", "label": "Sex", "type": "dropdown"},
+    {"column": "Embarked", "label": "Port of embarkation", "type": "dropdown"},
+    {"column": "Age", "label": "Age (years)", "type": "range"}
+  ],
+  "kpis": [
+    {"label": "Passengers", "agg": "count", "format": "int"},
+    {"label": "Survival rate", "column": "Survived", "agg": "share", "match": [1], "format": "percent"},
+    {"label": "Average age", "column": "Age", "agg": "mean", "format": "float", "unit": "years"},
+    {"label": "Average fare", "column": "Fare", "agg": "mean", "format": "float", "unit": "GBP"}
+  ],
+  "charts": [
+    {"type": "bar", "title": "Survival rate by passenger class", "x": "Pclass", "y": "Survived", "agg": "share",
+     "match": [1], "x_label": "Passenger class", "y_label": "Survived (% of passengers)", "sort": "asc"},
+    {"type": "hbar", "title": "Survival rate by port of embarkation", "x": "Embarked", "y": "Survived", "agg": "share",
+     "match": [1], "x_label": "Port", "y_label": "Survived (% of passengers)"},
+    {"type": "hist", "title": "Age distribution", "x": "Age", "bins": 20, "x_label": "Age (years)",
+     "y_label": "Number of passengers"},
+    {"type": "box", "title": "Fare by passenger class", "x": "Pclass", "y": "Fare", "x_label": "Passenger class",
+     "y_label": "Fare (GBP)"},
+    {"type": "heatmap", "title": "Survival rate: class by sex", "x": "Pclass", "y": "Sex", "value": "Survived",
+     "agg": "share", "match": [1]}
+  ]
+}
