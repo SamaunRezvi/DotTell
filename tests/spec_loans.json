@@ -1,0 +1,27 @@
+{
+  "title": "Loan Portfolio Dashboard",
+  "subtitle": "Monthly disbursement, NPL rate by branch and largest borrowers",
+  "data_file": "dashboard-builder/examples/loans_sample.csv",
+  "filters": [
+    {"column": "product_type", "label": "Product type", "type": "dropdown"},
+    {"column": "disbursement_date", "label": "Disbursement date", "type": "date_range"}
+  ],
+  "kpis": [
+    {"label": "Total disbursed", "column": "amount_bdt", "agg": "sum", "format": "compact", "unit": "BDT"},
+    {"label": "Loans", "column": "loan_id", "agg": "nunique", "format": "int"},
+    {"label": "Average loan size", "column": "amount_bdt", "agg": "mean", "format": "compact", "unit": "BDT"},
+    {"label": "NPL rate", "column": "status", "agg": "share", "match": ["NPL"], "format": "percent"}
+  ],
+  "charts": [
+    {"type": "line", "title": "Monthly disbursement", "x": "disbursement_date", "freq": "M",
+     "y": "amount_bdt", "agg": "sum", "unit": "BDT", "x_label": "Month"},
+    {"type": "bar", "title": "NPL rate by branch", "x": "branch", "y": "status", "agg": "share",
+     "match": ["NPL"], "sort": "desc", "x_label": "Branch", "y_label": "NPL share of loans (%)"},
+    {"type": "hbar", "title": "Top 10 borrowers by amount borrowed", "x": "borrower", "y": "amount_bdt",
+     "agg": "sum", "top_n": 10, "unit": "BDT", "y_label": "Total borrowed (BDT)", "x_label": "Borrower"},
+    {"type": "pie", "title": "Disbursement by product", "x": "product_type", "y": "amount_bdt",
+     "agg": "sum", "unit": "BDT"},
+    {"type": "hist", "title": "Distribution of loan amounts", "x": "amount_bdt", "bins": 30,
+     "x_label": "Loan amount (BDT)", "y_label": "Number of loans"}
+  ]
+}
